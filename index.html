@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AI Market Predictor</title>
     
-    <!-- PWA Setup for Full Screen App -->
+    <!-- PWA Setup -->
     <meta name="theme-color" content="#131722">
     <link rel="manifest" href='data:application/manifest+json,{"name":"AI Market Predictor","short_name":"AI Trade","start_url":".","display":"standalone","background_color":"#131722","theme_color":"#2962FF","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2933/2933242.png","sizes":"512x512","type":"image/png"}]}'>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2933/2933242.png">
@@ -20,18 +20,14 @@
             --accent-color: #2962FF; --green: #00E676; --red: #FF5252;
         }
         body { margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
-        
         #top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background-color: var(--panel-bg); border-bottom: 1px solid #2a2e39; }
         select { background-color: #2a2e39; color: white; border: 1px solid #363a45; padding: 8px; border-radius: 4px; font-size: 14px; outline: none; }
         #settings-btn { background: none; border: none; color: white; font-size: 20px; cursor: pointer; padding: 5px; }
-        
         #chart-container { width: 100vw; height: calc(100vh - 60px); position: relative; }
-        
         #action-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10; }
         #analyze-btn { background-color: var(--accent-color); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 15px rgba(41, 98, 255, 0.4); cursor: pointer; display: flex; align-items: center; gap: 10px; }
         #analyze-btn:active { transform: scale(0.95); }
         #analyze-btn:disabled { background-color: #555; cursor: not-allowed; }
-        
         #ai-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 400px; background-color: var(--panel-bg); border: 1px solid #363a45; border-radius: 12px; padding: 20px; display: none; z-index: 20; flex-direction: column; gap: 15px; }
         #ai-popup h3 { margin: 0; text-align: center; color: white; font-size: 18px; }
         .meter-container { width: 100%; height: 10px; background-color: #2a2e39; border-radius: 5px; overflow: hidden; }
@@ -51,7 +47,6 @@
     </style>
 </head>
 <body>
-
     <div id="top-bar">
         <select id="symbol-select">
             <option value="BTCUSDT">BTC / USDT</option>
@@ -107,7 +102,6 @@
     </div>
 
     <script>
-        // Service Worker register (Isse app installable banti hai)
         if ('serviceWorker' in navigator) {
             const swCode = `self.addEventListener('fetch', function(event) {});`;
             const blob = new Blob([swCode], {type: 'application/javascript'});
@@ -182,7 +176,7 @@
 
             const btn = document.getElementById('analyze-btn');
             const btnText = document.getElementById('btn-text');
-            btnText.innerText = "Calculating...";
+            btnText.innerText = "Analyzing (Fallback Mode)...";
             btn.disabled = true;
 
             const mathData = calculateMathSummary(currentData);
@@ -191,40 +185,78 @@
 
             const prompt = `You are a pro trader AI. Analyze: ${symbol} on ${timeframe}. Data: ${mathData}. Output STRICT JSON only: {"confidence": (1-100), "action": "BUY" or "SELL" or "NO TRADE", "entry": (number), "sl": (number), "target": (number), "reasoning": "short 2 line logic"}`;
 
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-                
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        contents: [{ parts: [{ text: prompt }] }] 
-                    })
-                });
+            // TUMHARI LIST SE BEST MODELS (Top to Bottom priority)
+            const modelsToTry = [
+                "gemini-3.8-flash",           // Tumhara main model
+                "gemini-4-neon",              // Naye Generation models
+                "gemini-4-hydrogen",
+                "gemini-4-carbon",
+                "gemini-4-argon",
+                "gemini-3.7-flash",           // Pichli generation ke flash models
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",        // Latest general flash
+                "gemini-omni-1.2-flash",      // Omni models
+                "gemini-omni-1.1-flash",
+                "gemini-3.1-flash-lite",      // Lite models (Fast but less smart)
+                "gemini-3.5-flash-lite",
+                "gemini-flash-lite-latest",
+                "gemini-2.5-flash",           // Purane stable models
+                "gemini-3-flash-preview",
+                "gemini-2.5-flash-lite",
+                "gemini-2.5-pro",             // Pro models sabse aakhir mein (Slow but powerful)
+                "gemini-pro-latest",
+                "gemini-3.1-pro-preview"
+            ];
 
-                const result = await response.json();
-                
-                if(result.error) { 
-                    alert("API Error: " + result.error.message); 
-                    btnText.innerText = "Analyze Market"; 
-                    btn.disabled = false; 
-                    return; 
+            let success = false;
+            let aiText = "";
+            let usedModel = "";
+
+            // Loop chala kar ek-ek karke model try karega
+            for (let i = 0; i < modelsToTry.length; i++) {
+                const currentModel = modelsToTry[i];
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
+                    
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+
+                    const result = await response.json();
+                    
+                    // Agar error aaya (High Demand / 404), toh next model try karo
+                    if (result.error) {
+                        console.warn(`${currentModel} failed. Trying next...`);
+                        continue; 
+                    }
+
+                    // Agar jawab mil gaya, toh loop tod do
+                    aiText = result.candidates[0].content.parts[0].text;
+                    success = true;
+                    usedModel = currentModel;
+                    break;
+
+                } catch (error) {
+                    console.warn(`${currentModel} network failed.`);
                 }
+            }
 
-                const aiText = result.candidates[0].content.parts[0].text;
+            // Output Handle karo
+            if (success) {
+                console.log("Success using model: " + usedModel);
                 const jsonMatch = aiText.match(/\{[\s\S]*\}/);
-                
                 if (jsonMatch) {
                     showPopup(JSON.parse(jsonMatch[0]));
                 } else {
                     alert("AI response format error. Try again.");
                 }
-
-            } catch (error) { 
-                console.error(error);
-                alert("Network Error. Check internet."); 
+            } else {
+                alert("Sabhi AI models abhi busy hain. Kripya 2-3 minute baad try karein.");
             }
-            
+
             btnText.innerText = "Analyze Market";
             btn.disabled = false;
         }
