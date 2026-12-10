@@ -29,6 +29,7 @@
         #action-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10; }
         #analyze-btn { background-color: var(--accent-color); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 15px rgba(41, 98, 255, 0.4); cursor: pointer; display: flex; align-items: center; gap: 10px; }
         #analyze-btn:active { transform: scale(0.95); }
+        #analyze-btn:disabled { background-color: #555; cursor: not-allowed; }
         
         #ai-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 400px; background-color: var(--panel-bg); border: 1px solid #363a45; border-radius: 12px; padding: 20px; display: none; z-index: 20; flex-direction: column; gap: 15px; }
         #ai-popup h3 { margin: 0; text-align: center; color: white; font-size: 18px; }
@@ -106,10 +107,11 @@
     </div>
 
     <script>
+        // Service Worker for PWA (App installation support)
         if ('serviceWorker' in navigator) {
             const swCode = `self.addEventListener('fetch', function(event) {});`;
             const blob = new Blob([swCode], {type: 'application/javascript'});
-            navigator.serviceWorker.register(URL.createObjectURL(blob));
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(e => console.log("SW failed", e));
         }
 
         const chartContainer = document.getElementById('chart-container');
@@ -152,7 +154,7 @@
                 candleSeries.setData(currentData);
                 volumeSeries.setData(currentData.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(0, 230, 118, 0.5)' : 'rgba(255, 82, 82, 0.5)' })));
                 chart.timeScale().fitContent();
-            } catch (e) { console.error(e); }
+            } catch (e) { console.error("Binance fetch error:", e); }
         }
 
         document.getElementById('symbol-select').addEventListener('change', fetchData);
@@ -160,6 +162,7 @@
         fetchData();
 
         function calculateMathSummary(data) {
+            if(data.length < 50) return "Not enough data";
             const last = data[data.length - 1];
             let sum = 0;
             for(let i = data.length - 50; i < data.length; i++) sum += data[i].close;
@@ -177,6 +180,7 @@
         async function runAnalysis() {
             const apiKey = localStorage.getItem('gemini_key');
             if (!apiKey) { alert("Enter API Key in Settings (⚙️)"); openSettings(); return; }
+            if (currentData.length === 0) { alert("Chart data is still loading, wait a second."); return; }
 
             const btn = document.getElementById('analyze-btn');
             const btnText = document.getElementById('btn-text');
@@ -190,21 +194,38 @@
             const prompt = `You are a pro trader AI. Analyze: ${symbol} on ${timeframe}. Data: ${mathData}. Output STRICT JSON only: {"confidence": (1-100), "action": "BUY" or "SELL" or "NO TRADE", "entry": (number), "sl": (number), "target": (number), "reasoning": "short 2 line logic"}`;
 
             try {
-                // Yahan API URL update kar diya gaya hai (v1 aur gemini-1.5-flash)
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+                // Yahan API URL aur Model update kiya gaya hai (v1beta aur gemini-1.5-flash-latest)
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
                 });
 
                 const result = await response.json();
-                if(result.error) { alert("API Error: " + result.error.message); btnText.innerText = "Analyze Market"; btn.disabled = false; return; }
+                
+                if(result.error) { 
+                    alert("API Error: " + result.error.message); 
+                    btnText.innerText = "Analyze Market"; 
+                    btn.disabled = false; 
+                    return; 
+                }
 
                 const aiText = result.candidates[0].content.parts[0].text;
-                const cleanJson = aiText.replace(/```json/g, "").replace(/```/g, "").trim();
-                showPopup(JSON.parse(cleanJson));
+                
+                // SMART JSON PARSER: Sirf curly brackets {} ke beech ka data nikalega
+                const jsonMatch = aiText.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    const parsedData = JSON.parse(jsonMatch[0]);
+                    showPopup(parsedData);
+                } else {
+                    alert("AI ka jawab samajh nahi aaya, dobara try karein.");
+                }
 
-            } catch (error) { alert("AI Analysis failed. Please check API key."); }
+            } catch (error) { 
+                console.error(error);
+                alert("AI Analysis failed. Please check API key."); 
+            }
+            
             btnText.innerText = "Analyze Market";
             btn.disabled = false;
         }
@@ -220,11 +241,14 @@
             meter.style.width = data.confidence + "%";
             
             if (data.confidence >= 70 && data.action !== "NO TRADE") {
-                meter.style.backgroundColor = "var(--green)"; document.getElementById('trade-action').style.color = "var(--green)";
+                meter.style.backgroundColor = "var(--green)"; 
+                document.getElementById('trade-action').style.color = "var(--green)";
             } else if (data.confidence >= 40) {
-                meter.style.backgroundColor = "orange"; document.getElementById('trade-action').style.color = "orange";
+                meter.style.backgroundColor = "orange"; 
+                document.getElementById('trade-action').style.color = "orange";
             } else {
-                meter.style.backgroundColor = "var(--red)"; document.getElementById('trade-action').style.color = "var(--red)";
+                meter.style.backgroundColor = "var(--red)"; 
+                document.getElementById('trade-action').style.color = "var(--red)";
             }
 
             document.getElementById('trade-action').innerText = data.action;
