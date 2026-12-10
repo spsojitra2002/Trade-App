@@ -5,139 +5,95 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AI Trade Pro</title>
     
-    <!-- PWA Setup -->
-    <meta name="theme-color" content="#ffffff">
-    <link rel="manifest" href='data:application/manifest+json,{"name":"AI Trade Pro","short_name":"AI Trade","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#2962FF","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2933/2933242.png","sizes":"512x512","type":"image/png"}]}'>
+    <meta name="theme-color" content="#131722">
+    <link rel="manifest" href='data:application/manifest+json,{"name":"AI Trade Pro","short_name":"AI Trade","start_url":".","display":"standalone","background_color":"#131722","theme_color":"#2962FF","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2933/2933242.png","sizes":"512x512","type":"image/png"}]}'>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2933/2933242.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <script src="https://unpkg.com/lightweight-charts@3.8.0/dist/lightweight-charts.standalone.production.js"></script>
     
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 0; background: #ffffff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; color: #131722; }
+        body { margin: 0; padding: 0; background: #131722; font-family: sans-serif; overflow: hidden; color: #d1d4dc; height: 100vh; width: 100vw; }
         
-        /* Top Bar */
-        #top-bar { position: absolute; top: 0; left: 0; right: 0; height: 55px; background: #f8f9fa; border-bottom: 1px solid #e0e3eb; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; z-index: 10; }
-        select { background: #fff; color: #131722; border: 1px solid #d1d4dc; padding: 5px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; outline: none; }
-        #live-badge { color: #089981; font-size: 11px; font-weight: bold; margin-left: 5px; animation: blink 2s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-        .btn-icon { background: #fff; border: 1px solid #d1d4dc; border-radius: 4px; padding: 5px 8px; font-size: 16px; cursor: pointer; }
-        
-        /* API Badge */
-        #api-badge { font-size: 12px; font-weight: bold; background: #e3f2fd; color: #1565c0; padding: 5px 8px; border-radius: 12px; border: 1px solid #90caf9; cursor: pointer; }
-        #api-badge.warning { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+        #top-bar { position: absolute; top: 0; left: 0; right: 0; height: 50px; background: #1e222d; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; z-index: 10; font-size: 13px; }
+        select { background: #2a2e39; color: white; border: 1px solid #363a45; padding: 5px; border-radius: 4px; font-size: 12px; font-weight: 600; outline: none; }
+        #live-badge { color: #00E676; font-size: 11px; font-weight: bold; margin-left: 5px; }
+        #price-display { font-weight: bold; color: #2962FF; font-size: 14px; }
+        .btn-icon { background: #2a2e39; border: 1px solid #363a45; color: white; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
 
-        /* Chart Layout */
-        #chart-area { position: absolute; top: 55px; bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; }
-        #main-chart { flex: 1; width: 100%; position: relative; }
-        #rsi-chart { flex: 0 0 25%; width: 100%; display: none; border-top: 1px solid #e0e3eb; }
-        #macd-chart { flex: 0 0 25%; width: 100%; display: none; border-top: 1px solid #e0e3eb; }
+        #chart-area { position: absolute; top: 50px; bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; }
+        #main-chart { flex: 1 1 auto; width: 100%; min-height: 0; position: relative; }
+        #rsi-chart { flex: 0 0 25%; width: 100%; display: none; border-top: 1px solid #2a2e39; min-height: 0; }
+        #macd-chart { flex: 0 0 25%; width: 100%; display: none; border-top: 1px solid #2a2e39; min-height: 0; }
 
-        /* Analyze Button */
         #analyze-btn { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2962FF; color: white; border: none; padding: 12px 35px; border-radius: 30px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 15px rgba(41, 98, 255, 0.4); cursor: pointer; z-index: 20; }
-        #analyze-btn:disabled { background: #90caf9; cursor: not-allowed; }
+        #analyze-btn:disabled { background: #555; cursor: not-allowed; }
 
-        /* Modals */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 50; }
-        .modal-box { background: #fff; width: 85%; max-width: 350px; border-radius: 10px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center; }
+        #ai-popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 50; }
+        .modal-box { background: #1e222d; border: 1px solid #363a45; width: 85%; max-width: 320px; border-radius: 10px; padding: 20px; text-align: center; font-size: 13px; }
         
-        /* Indicator List */
-        .ind-list { text-align: left; margin: 15px 0; }
-        .ind-list label { display: block; padding: 10px 0; font-size: 15px; border-bottom: 1px solid #e0e3eb; cursor: pointer; font-weight: 500; }
-        .ind-list input { margin-right: 10px; transform: scale(1.2); }
-
-        /* AI Popup */
-        .trade-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 15px 0; text-align: left; }
-        .trade-details span { color: #787b86; font-size: 12px; display: block; margin-bottom: 2px; }
-        .trade-details strong { font-size: 15px; color: #131722; }
-        .reasoning { font-size: 13px; color: #555; font-style: italic; border-left: 3px solid #2962FF; padding-left: 10px; text-align: left; margin-bottom: 15px; max-height: 60px; overflow-y: auto; }
+        .trade-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #131722; padding: 10px; border-radius: 8px; margin: 15px 0; text-align: left; }
+        .trade-details span { color: #787b86; font-size: 11px; display: block; margin-bottom: 2px; }
+        .trade-details strong { font-size: 15px; color: white; }
+        .reasoning { font-size: 12px; color: #a3a6af; font-style: italic; border-left: 3px solid #2962FF; padding-left: 10px; text-align: left; margin-bottom: 15px; max-height: 60px; overflow-y: auto; }
+        
         .btn-group { display: flex; gap: 10px; }
-        .btn-group button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
-        .btn-ok { background: #089981; color: white; }
-        .btn-cancel { background: #e0e3eb; color: #131722; }
-        input[type="password"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #d1d4dc; border-radius: 6px; }
+        .btn-group button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .btn-ok { background: #00E676; color: #000; }
+        .btn-cancel { background: #363a45; color: white; }
     </style>
 </head>
 <body>
 
-    <!-- Top Bar -->
     <div id="top-bar">
         <div style="display:flex; align-items:center;">
             <select id="symbol-select">
                 <option value="BTCUSDT">BTC/USDT</option>
                 <option value="ETHUSDT">ETH/USDT</option>
             </select>
-            <span id="live-badge">● LIVE</span>
+            <span id="live-badge">●</span>
         </div>
-        
-        <span id="api-badge" onclick="resetApiCount()">API: 1500</span>
-        
+        <span id="price-display">Loading...</span>
         <select id="timeframe-select">
             <option value="1m">1 Min</option>
             <option value="5m" selected>5 Min</option>
             <option value="15m">15 Min</option>
             <option value="1h">1 Hour</option>
             <option value="4h">4 Hour</option>
-            <option value="1d">1 Day</option>
         </select>
-        
-        <button class="btn-icon" onclick="document.getElementById('ind-modal').style.display='flex'">📊</button>
-        <button class="btn-icon" onclick="document.getElementById('settings-modal').style.display='flex'">⚙️</button>
+        <div style="display:flex; gap: 5px;">
+            <button class="btn-icon" onclick="toggleEMA()">EMA</button>
+            <button class="btn-icon" onclick="toggleRSI()">RSI</button>
+            <button class="btn-icon" onclick="toggleMACD()">MACD</button>
+        </div>
     </div>
 
-    <!-- Charts -->
     <div id="chart-area">
         <div id="main-chart"></div>
         <div id="rsi-chart"></div>
         <div id="macd-chart"></div>
     </div>
 
-    <!-- Analyze Button -->
     <button id="analyze-btn" onclick="runAnalysis()">Analyze Market</button>
 
-    <!-- Indicators Modal -->
-    <div class="modal-overlay" id="ind-modal">
+    <div id="ai-popup">
         <div class="modal-box">
-            <h3 style="margin-top:0;">Indicators</h3>
-            <div class="ind-list">
-                <label><input type="checkbox" id="chk-ema" onchange="updateIndicators()"> EMA (20 & 50)</label>
-                <label><input type="checkbox" id="chk-bb" onchange="updateIndicators()"> Bollinger Bands</label>
-                <label><input type="checkbox" id="chk-rsi" onchange="updateIndicators()"> RSI (14)</label>
-                <label><input type="checkbox" id="chk-macd" onchange="updateIndicators()"> MACD</label>
-            </div>
-            <button class="btn-ok" style="width:100%;" onclick="document.getElementById('ind-modal').style.display='none'">Apply</button>
-        </div>
-    </div>
-
-    <!-- Settings Modal -->
-    <div class="modal-overlay" id="settings-modal">
-        <div class="modal-box">
-            <h3 style="margin-top:0;">Settings</h3>
-            <input type="password" id="api-key-input" placeholder="Paste Gemini API Key">
-            <button class="btn-ok" style="width:100%; margin-bottom:10px;" onclick="saveSettings()">Save Key</button>
-            <button class="btn-cancel" style="width:100%;" onclick="document.getElementById('settings-modal').style.display='none'">Close</button>
-        </div>
-    </div>
-
-    <!-- AI Popup -->
-    <div class="modal-overlay" id="ai-popup">
-        <div class="modal-box">
-            <h3 style="margin:0;">AI Analysis</h3>
+            <h3 style="margin:0; color: white;">AI Analysis</h3>
             <div style="display:flex; justify-content:space-between; font-size:12px; color:#787b86; margin-top:10px;">
                 <span>Confidence</span>
                 <span id="confidence-text">0%</span>
             </div>
-            <div style="width:100%; height:8px; background:#e0e3eb; border-radius:4px; overflow:hidden; margin-top:4px;">
+            <div style="width:100%; height:8px; background:#2a2e39; border-radius:4px; overflow:hidden; margin-top:4px;">
                 <div id="meter-fill" style="height:100%; width:0%; transition:width 0.3s;"></div>
             </div>
             
             <div class="trade-details">
                 <div><span>Action</span><strong id="trade-action">-</strong></div>
                 <div><span>Entry</span><strong id="trade-entry">-</strong></div>
-                <div><span>Stop Loss</span><strong id="trade-sl" style="color:#f23645;">-</strong></div>
-                <div><span>Target</span><strong id="trade-target" style="color:#089981;">-</strong></div>
+                <div><span>Stop Loss</span><strong id="trade-sl" style="color:#FF5252;">-</strong></div>
+                <div><span>Target</span><strong id="trade-target" style="color:#00E676;">-</strong></div>
             </div>
             
             <div class="reasoning" id="trade-reasoning">...</div>
@@ -150,185 +106,228 @@
     </div>
 
     <script>
-        if ('serviceWorker' in navigator) {
-            const swCode = `self.addEventListener('fetch', function(event) {});`;
-            const blob = new Blob([swCode], {type: 'application/javascript'});
-            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(e => console.log(e));
-        }
+        // ==============================================
+        // YAHAN APNI GEMINI API KEY DAALO (Quotes ke andar)
+        const GEMINI_API_KEY = "YOUR_API_KEY_HERE"; 
+        // ==============================================
 
-        // --- 1. INITIALIZE CHARTS ---
-        const mainEl = document.getElementById('main-chart');
-        const rsiEl = document.getElementById('rsi-chart');
-        const macdEl = document.getElementById('macd-chart');
+        setTimeout(() => {
+            const mainEl = document.getElementById('main-chart');
+            const rsiEl = document.getElementById('rsi-chart');
+            const macdEl = document.getElementById('macd-chart');
+            let ws = null;
+            let currentData = [];
+            let showEMA = false, showRSI = false, showMACD = false;
 
-        const chart = LightweightCharts.createChart(mainEl, {
-            layout: { backgroundColor: '#ffffff', textColor: '#131722' },
-            grid: { vertLines: { color: '#f0f3fa' }, horzLines: { color: '#f0f3fa' } },
-            timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#e0e3eb' },
-            rightPriceScale: { borderVisible: true, borderColor: '#e0e3eb' },
-            width: mainEl.clientWidth, height: mainEl.clientHeight
-        });
+            // Dark Theme Chart
+            const chart = LightweightCharts.createChart(mainEl, {
+                layout: { backgroundColor: '#131722', textColor: '#d1d4dc' },
+                grid: { vertLines: { color: '#2a2e39' }, horzLines: { color: '#2a2e39' } },
+                timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#363a45' },
+                rightPriceScale: { borderVisible: true, borderColor: '#363a45' },
+                width: mainEl.clientWidth, height: mainEl.clientHeight
+            });
 
-        const rsiChart = LightweightCharts.createChart(rsiEl, {
-            layout: { backgroundColor: '#ffffff', textColor: '#131722' },
-            grid: { vertLines: { color: '#f0f3fa' }, horzLines: { color: '#f0f3fa' } },
-            timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#e0e3eb' },
-            rightPriceScale: { borderVisible: true, borderColor: '#e0e3eb' },
-            width: rsiEl.clientWidth, height: rsiEl.clientHeight
-        });
+            const rsiChart = LightweightCharts.createChart(rsiEl, {
+                layout: { backgroundColor: '#131722', textColor: '#d1d4dc' },
+                grid: { vertLines: { color: '#2a2e39' }, horzLines: { color: '#2a2e39' } },
+                timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#363a45' },
+                rightPriceScale: { borderVisible: true, borderColor: '#363a45' },
+                width: rsiEl.clientWidth, height: rsiEl.clientHeight
+            });
 
-        const macdChart = LightweightCharts.createChart(macdEl, {
-            layout: { backgroundColor: '#ffffff', textColor: '#131722' },
-            grid: { vertLines: { color: '#f0f3fa' }, horzLines: { color: '#f0f3fa' } },
-            timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#e0e3eb' },
-            rightPriceScale: { borderVisible: true, borderColor: '#e0e3eb' },
-            width: macdEl.clientWidth, height: macdEl.clientHeight
-        });
+            const macdChart = LightweightCharts.createChart(macdEl, {
+                layout: { backgroundColor: '#131722', textColor: '#d1d4dc' },
+                grid: { vertLines: { color: '#2a2e39' }, horzLines: { color: '#2a2e39' } },
+                timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#363a45' },
+                rightPriceScale: { borderVisible: true, borderColor: '#363a45' },
+                width: macdEl.clientWidth, height: macdEl.clientHeight
+            });
 
-        chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { rsiChart.timeScale().setVisibleLogicalRange(r); macdChart.timeScale().setVisibleLogicalRange(r); } });
-        rsiChart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { chart.timeScale().setVisibleLogicalRange(r); macdChart.timeScale().setVisibleLogicalRange(r); } });
-        macdChart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { chart.timeScale().setVisibleLogicalRange(r); rsiChart.timeScale().setVisibleLogicalRange(r); } });
+            chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { rsiChart.timeScale().setVisibleLogicalRange(r); macdChart.timeScale().setVisibleLogicalRange(r); } });
+            rsiChart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { chart.timeScale().setVisibleLogicalRange(r); macdChart.timeScale().setVisibleLogicalRange(r); } });
+            macdChart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) { chart.timeScale().setVisibleLogicalRange(r); rsiChart.timeScale().setVisibleLogicalRange(r); } });
 
-        const candleSeries = chart.addCandlestickSeries({ upColor: '#089981', downColor: '#f23645', borderVisible: false, wickUpColor: '#089981', wickDownColor: '#f23645' });
-        const volumeSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
-        volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+            const candleSeries = chart.addCandlestickSeries({ upColor: '#00E676', downColor: '#FF5252', borderVisible: false, wickUpColor: '#00E676', wickDownColor: '#FF5252' });
+            const ema20Series = chart.addLineSeries({ color: '#2962FF', lineWidth: 2, visible: false });
+            const ema50Series = chart.addLineSeries({ color: '#FF9800', lineWidth: 2, visible: false });
+            
+            const rsiSeries = rsiChart.addLineSeries({ color: '#7E57C2', lineWidth: 2 });
+            const macdLine = macdChart.addLineSeries({ color: '#2962FF', lineWidth: 2 });
+            const signalLine = macdChart.addLineSeries({ color: '#FF9800', lineWidth: 2 });
+            const macdHist = macdChart.addHistogramSeries({ color: '#26a69a' });
 
-        const ema20Series = chart.addLineSeries({ color: '#2962FF', lineWidth: 2, visible: false });
-        const ema50Series = chart.addLineSeries({ color: '#FF9800', lineWidth: 2, visible: false });
-        
-        const bbUpper = chart.addLineSeries({ color: '#9C27B0', lineWidth: 1, visible: false });
-        const bbMiddle = chart.addLineSeries({ color: '#9C27B0', lineWidth: 1, lineStyle: 2, visible: false });
-        const bbLower = chart.addLineSeries({ color: '#9C27B0', lineWidth: 1, visible: false });
-
-        const rsiSeries = rsiChart.addLineSeries({ color: '#7E57C2', lineWidth: 2 });
-        const macdLine = macdChart.addLineSeries({ color: '#2962FF', lineWidth: 2 });
-        const signalLine = macdChart.addLineSeries({ color: '#FF9800', lineWidth: 2 });
-        const macdHist = macdChart.addHistogramSeries({ color: '#26a69a' });
-
-        let currentData = [];
-        let ws = null;
-
-        // --- 2. MATH ---
-        function calcEMA(data, period) {
-            let ema = [], k = 2 / (period + 1), prev = data[0].close;
-            for (let i = 0; i < data.length; i++) {
-                let val = (data[i].close * k) + (prev * (1 - k));
-                ema.push({ time: data[i].time, value: val }); prev = val;
+            function calcEMA(data, period) {
+                let ema = [], k = 2 / (period + 1), prev = data[0].close;
+                for (let i = 0; i < data.length; i++) { let val = (data[i].close * k) + (prev * (1 - k)); ema.push({ time: data[i].time, value: val }); prev = val; }
+                return ema;
             }
-            return ema;
-        }
-
-        function calcBB(data, period = 20, mult = 2) {
-            let upper = [], middle = [], lower = [];
-            for (let i = period - 1; i < data.length; i++) {
-                let sum = 0;
-                for (let j = 0; j < period; j++) sum += data[i - j].close;
-                let sma = sum / period, variance = 0;
-                for (let j = 0; j < period; j++) variance += Math.pow(data[i - j].close - sma, 2);
-                let stdDev = Math.sqrt(variance / period);
-                middle.push({ time: data[i].time, value: sma });
-                upper.push({ time: data[i].time, value: sma + (mult * stdDev) });
-                lower.push({ time: data[i].time, value: sma - (mult * stdDev) });
-            }
-            return { upper, middle, lower };
-        }
-
-        function calcRSI(data, period = 14) {
-            let rsi = [], gains = 0, losses = 0;
-            for (let i = 1; i <= period; i++) {
-                let diff = data[i].close - data[i-1].close;
-                if (diff > 0) gains += diff; else losses -= diff;
-            }
-            let avgGain = gains / period, avgLoss = losses / period;
-            for (let i = period + 1; i < data.length; i++) {
-                let diff = data[i].close - data[i-1].close;
-                let gain = diff > 0 ? diff : 0, loss = diff < 0 ? -diff : 0;
-                avgGain = ((avgGain * (period - 1)) + gain) / period;
-                avgLoss = ((avgLoss * (period - 1)) + loss) / period;
-                let rs = avgGain / (avgLoss || 1);
-                rsi.push({ time: data[i].time, value: 100 - (100 / (1 + rs)) });
-            }
-            return rsi;
-        }
-
-        function calcMACD(data) {
-            let ema12 = calcEMA(data, 12), ema26 = calcEMA(data, 26);
-            let macd = [], signal = [], hist = [];
-            for (let i = 0; i < data.length; i++) macd.push({ time: data[i].time, value: ema12[i].value - ema26[i].value });
-            let k = 2 / (9 + 1), prevSig = macd[0].value;
-            for (let i = 0; i < data.length; i++) {
-                let sigVal = (macd[i].value * k) + (prevSig * (1 - k));
-                signal.push({ time: data[i].time, value: sigVal }); prevSig = sigVal;
-                let hVal = macd[i].value - sigVal;
-                hist.push({ time: data[i].time, value: hVal, color: hVal >= 0 ? '#089981' : '#f23645' });
-            }
-            return { macd, signal, hist };
-        }
-
-        function updateIndicators() {
-            if(currentData.length === 0) return;
-            const showEMA = document.getElementById('chk-ema').checked;
-            const showBB = document.getElementById('chk-bb').checked;
-            const showRSI = document.getElementById('chk-rsi').checked;
-            const showMACD = document.getElementById('chk-macd').checked;
-
-            ema20Series.applyOptions({ visible: showEMA }); ema50Series.applyOptions({ visible: showEMA });
-            bbUpper.applyOptions({ visible: showBB }); bbMiddle.applyOptions({ visible: showBB }); bbLower.applyOptions({ visible: showBB });
-
-            if(showEMA) { ema20Series.setData(calcEMA(currentData, 20)); ema50Series.setData(calcEMA(currentData, 50)); }
-            if(showBB) { let bb = calcBB(currentData, 20, 2); bbUpper.setData(bb.upper); bbMiddle.setData(bb.middle); bbLower.setData(bb.lower); }
-
-            if(showRSI) { rsiEl.style.display = 'block'; rsiSeries.setData(calcRSI(currentData, 14)); setTimeout(() => rsiChart.applyOptions({ width: rsiEl.clientWidth, height: rsiEl.clientHeight }), 50); } 
-            else { rsiEl.style.display = 'none'; }
-
-            if(showMACD) { macdEl.style.display = 'block'; let macd = calcMACD(currentData); macdLine.setData(macd.macd); signalLine.setData(macd.signal); macdHist.setData(macd.hist); setTimeout(() => macdChart.applyOptions({ width: macdEl.clientWidth, height: macdEl.clientHeight }), 50); } 
-            else { macdEl.style.display = 'none'; }
-
-            setTimeout(() => chart.applyOptions({ width: mainEl.clientWidth, height: mainEl.clientHeight }), 50);
-        }
-
-        async function fetchData() {
-            const symbol = document.getElementById('symbol-select').value;
-            const interval = document.getElementById('timeframe-select').value;
-            if (ws) ws.close();
-
-            try {
-                const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=500`);
-                const data = await res.json();
-                currentData = data.map(item => ({ time: item[0] / 1000, open: +item[1], high: +item[2], low: +item[3], close: +item[4], volume: +item[5] }));
-                candleSeries.setData(currentData);
-                volumeSeries.setData(currentData.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(8, 153, 129, 0.4)' : 'rgba(242, 54, 69, 0.4)' })));
-                chart.timeScale().fitContent();
-                updateIndicators();
-            } catch (e) { console.error("Error loading data", e); }
-
-            const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${interval}`;
-            ws = new WebSocket(wsUrl);
-            ws.onmessage = (event) => {
-                const msg = JSON.parse(event.data);
-                if (msg.k) {
-                    const k = msg.k;
-                    const liveCandle = { time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
-                    candleSeries.update(liveCandle);
-                    volumeSeries.update({ time: liveCandle.time, value: liveCandle.volume, color: liveCandle.close >= liveCandle.open ? 'rgba(8, 153, 129, 0.4)' : 'rgba(242, 54, 69, 0.4)' });
-                    const idx = currentData.findIndex(c => c.time === liveCandle.time);
-                    if (idx !== -1) currentData[idx] = liveCandle; else currentData.push(liveCandle);
-                    if(document.getElementById('chk-ema').checked || document.getElementById('chk-bb').checked || document.getElementById('chk-rsi').checked || document.getElementById('chk-macd').checked) updateIndicators();
+            function calcRSI(data, period = 14) {
+                let rsi = [], gains = 0, losses = 0;
+                for (let i = 1; i <= period; i++) { let diff = data[i].close - data[i-1].close; if (diff > 0) gains += diff; else losses -= diff; }
+                let avgGain = gains / period, avgLoss = losses / period;
+                for (let i = period + 1; i < data.length; i++) {
+                    let diff = data[i].close - data[i-1].close, gain = diff > 0 ? diff : 0, loss = diff < 0 ? -diff : 0;
+                    avgGain = ((avgGain * (period - 1)) + gain) / period; avgLoss = ((avgLoss * (period - 1)) + loss) / period;
+                    let rs = avgGain / (avgLoss || 1);
+                    rsi.push({ time: data[i].time, value: 100 - (100 / (1 + rs)) });
                 }
-            };
-        }
+                return rsi;
+            }
+            function calcMACD(data) {
+                let ema12 = calcEMA(data, 12), ema26 = calcEMA(data, 26), macd = [], signal = [], hist = [];
+                for (let i = 0; i < data.length; i++) macd.push({ time: data[i].time, value: ema12[i].value - ema26[i].value });
+                let k = 2 / (9 + 1), prevSig = macd[0].value;
+                for (let i = 0; i < data.length; i++) {
+                    let sigVal = (macd[i].value * k) + (prevSig * (1 - k)); signal.push({ time: data[i].time, value: sigVal }); prevSig = sigVal;
+                    let hVal = macd[i].value - sigVal; hist.push({ time: data[i].time, value: hVal, color: hVal >= 0 ? '#00E676' : '#FF5252' });
+                }
+                return { macd, signal, hist };
+            }
 
-        function getApiCount() {
-            let today = new Date().toDateString(); let savedDate = localStorage.getItem('api_date');
-            let count = parseInt(localStorage.getItem('api_count'));
-            if (isNaN(count) || today !== savedDate) { localStorage.setItem('api_date', today); localStorage.setItem('api_count', "1500"); return 1500; }
-            return count;
-        }
+            window.toggleEMA = function() {
+                showEMA = !showEMA;
+                ema20Series.applyOptions({ visible: showEMA }); ema50Series.applyOptions({ visible: showEMA });
+                if(showEMA) { ema20Series.setData(calcEMA(currentData, 20)); ema50Series.setData(calcEMA(currentData, 50)); }
+            }
+            window.toggleRSI = function() {
+                showRSI = !showRSI;
+                if(showRSI) { rsiEl.style.display = 'block'; rsiSeries.setData(calcRSI(currentData, 14)); } 
+                else { rsiEl.style.display = 'none'; }
+                setTimeout(() => { chart.applyOptions({ width: mainEl.clientWidth, height: mainEl.clientHeight }); rsiChart.applyOptions({ width: rsiEl.clientWidth, height: rsiEl.clientHeight }); }, 50);
+            }
+            window.toggleMACD = function() {
+                showMACD = !showMACD;
+                if(showMACD) { macdEl.style.display = 'block'; let macd = calcMACD(currentData); macdLine.setData(macd.macd); signalLine.setData(macd.signal); macdHist.setData(macd.hist); } 
+                else { macdEl.style.display = 'none'; }
+                setTimeout(() => { chart.applyOptions({ width: mainEl.clientWidth, height: mainEl.clientHeight }); macdChart.applyOptions({ width: macdEl.clientWidth, height: macdEl.clientHeight }); }, 50);
+            }
 
-        function updateApiMeter() {
-            let count = getApiCount(); const badge = document.getElementById('api-badge');
-            badge.innerText = `API: ${count}`;
-            if(count < 100) badge.classList.add('warning'); else badge.classList.remove('warning');
-        }
+            function loadChart() {
+                const symbol = document.getElementById('symbol-select').value;
+                const interval = document.getElementById('timeframe-select').value;
+                if (ws) { ws.close(); }
+                document.getElementById('price-display').innerText = "Loading...";
 
-        function reduceApiCount() { let count = getApiCo
+                fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=300`)
+                .then(res => res.json())
+                .then(data => {
+                    currentData = data.map(d => ({ time: d[0]/1000, open: +d[1], high: +d[2], low: +d[3], close: +d[4], volume: +d[5] }));
+                    candleSeries.setData(currentData);
+                    chart.timeScale().fitContent();
+                    document.getElementById('price-display').innerText = currentData[currentData.length - 1].close;
+                    
+                    if(showEMA) toggleEMA();
+                    if(showRSI) toggleRSI();
+                    if(showMACD) toggleMACD();
+                }).catch(err => {
+                    document.getElementById('price-display').innerText = "ERROR";
+                });
+
+                const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${interval}`;
+                ws = new WebSocket(wsUrl);
+                ws.onmessage = function(event) {
+                    const msg = JSON.parse(event.data);
+                    if(msg.k) {
+                        const k = msg.k;
+                        const liveCandle = { time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+                        document.getElementById('price-display').innerText = liveCandle.close;
+                        candleSeries.update(liveCandle);
+                        const idx = currentData.findIndex(c => c.time === liveCandle.time);
+                        if (idx !== -1) currentData[idx] = liveCandle; else currentData.push(liveCandle);
+                    }
+                };
+            }
+
+            let activeLines = [], currentAi = null;
+
+            window.runAnalysis = async function() {
+                if (GEMINI_API_KEY === "YOUR_API_KEY_HERE" || GEMINI_API_KEY === "") { alert("GitHub par code mein apni API key daalo!"); return; }
+                if (currentData.length === 0) { alert("Data loading, wait."); return; }
+
+                const btn = document.getElementById('analyze-btn'); btn.innerText = "Analyzing..."; btn.disabled = true;
+                const last = currentData[currentData.length - 1];
+                
+                let activeInd = "Price Action, Volume";
+                if (showEMA) activeInd += ", EMA 20/50";
+                if (showRSI) activeInd += ", RSI";
+                if (showMACD) activeInd += ", MACD";
+                
+                const promptText = `You are a pro trader AI. Analyze ${document.getElementById('symbol-select').value} on ${document.getElementById('timeframe-select').value}. Price: ${last.close}. Active Indicators: ${activeInd}. Output STRICT JSON only: {"confidence": (1-100), "action": "BUY" or "SELL" or "NO TRADE", "entry": (number), "sl": (number), "target": (number), "reasoning": "short logic"}`;
+                
+                const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-pro"];
+                let success = false;
+
+                for (let i = 0; i < models.length; i++) {
+                    try {
+                        const controller = new AbortController(); 
+                        const timeoutId = setTimeout(() => controller.abort(), 5000);
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent?key=${GEMINI_API_KEY}`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] }), signal: controller.signal
+                        });
+                        clearTimeout(timeoutId);
+                        const data = await res.json();
+                        if (data.error) continue; 
+                        
+                        const text = data.candidates[0].content.parts[0].text;
+                        const jsonMatch = text.match(/\{[\s\S]*\}/);
+                        if (jsonMatch) { 
+                            currentAi = JSON.parse(jsonMatch[0]);
+                            showPopup(currentAi); 
+                            success = true; 
+                            break; 
+                        }
+                    } catch (e) { console.log(e); }
+                }
+                
+                if (!success) alert("AI busy hai ya API key galat hai.");
+                btn.innerText = "Analyze Market"; btn.disabled = false;
+            }
+
+            function showPopup(data) {
+                document.getElementById('ai-popup').style.display = 'flex';
+                document.getElementById('confidence-text').innerText = data.confidence + "%";
+                
+                const meter = document.getElementById('meter-fill');
+                meter.style.width = data.confidence + "%"; 
+                meter.style.backgroundColor = data.confidence >= 70 ? "#00E676" : (data.confidence >= 40 ? "orange" : "#FF5252");
+                
+                document.getElementById('trade-action').innerText = data.action;
+                document.getElementById('trade-action').style.color = data.action === "BUY" ? "#00E676" : (data.action === "SELL" ? "#FF5252" : "#d1d4dc");
+                document.getElementById('trade-entry').innerText = data.entry; 
+                document.getElementById('trade-sl').innerText = data.sl; 
+                document.getElementById('trade-target').innerText = data.target; 
+                document.getElementById('trade-reasoning').innerText = data.reasoning;
+            }
+
+            window.closePopup = function() { 
+                document.getElementById('ai-popup').style.display = 'none'; 
+                activeLines.forEach(l => candleSeries.removePriceLine(l)); 
+                activeLines = []; 
+            }
+
+            window.executeTrade = function() {
+                document.getElementById('ai-popup').style.display = 'none'; 
+                if (!currentAi || currentAi.action === "NO TRADE") return;
+                activeLines.forEach(l => candleSeries.removePriceLine(l));
+                activeLines = [
+                    candleSeries.createPriceLine({ price: currentAi.entry, color: '#2962FF', lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed, title: 'Entry' }),
+                    candleSeries.createPriceLine({ price: currentAi.sl, color: '#FF5252', lineWidth: 2, title: 'SL' }),
+                    candleSeries.createPriceLine({ price: currentAi.target, color: '#00E676', lineWidth: 2, title: 'Target' })
+                ];
+            }
+
+            loadChart();
+            document.getElementById('symbol-select').addEventListener('change', loadChart);
+            document.getElementById('timeframe-select').addEventListener('change', loadChart);
+            
+            window.addEventListener('resize', () => {
+                chart.applyOptions({ width: mainEl.clientWidth, height: mainEl.clientHeight });
+                if(showRSI) rsiChart.applyOptions({ width: rsiEl.clientWidth, height: rsiEl.clientHeight });
+                if(showMACD) macdChart.applyOptions({ width: macdEl.clientWidth, height: macdEl.clientHeight });
+            });
+        }, 100);
+    </script>
+</body>
+</html>
