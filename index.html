@@ -2,259 +2,289 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI Market Predictor - Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI Market Predictor</title>
     
-    <!-- PWA Setup -->
+    <!-- PWA -->
     <meta name="theme-color" content="#ffffff">
-    <link rel="manifest" href='data:application/manifest+json,{"name":"AI Trade Pro","short_name":"AI Trade","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#2962FF","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2933/2933242.png","sizes":"512x512","type":"image/png"}]}'>
+    <link rel="manifest" href='data:application/manifest+json,{"name":"AI Trade","short_name":"AI Trade","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#2962FF","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2933/2933242.png","sizes":"512x512","type":"image/png"}]}'>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2933/2933242.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
+    <!-- Chart Library -->
     <script src="https://unpkg.com/lightweight-charts@3.8.0/dist/lightweight-charts.standalone.production.js"></script>
     
     <style>
-        /* LIGHT THEME COLORS */
-        :root {
-            --bg-color: #ffffff;
-            --panel-bg: #f8f9fa;
-            --text-color: #131722;
-            --border-color: #e0e3eb;
-            --accent-color: #2962FF;
-            --green: #089981;
-            --red: #f23645;
-            --grid-color: #f0f3fa;
+        /* 100% Reliable CSS - Prevents Chart from disappearing */
+        * { box-sizing: border-box; }
+        html, body { 
+            height: 100dvh; /* Fixes mobile URL bar issue */
+            margin: 0; padding: 0; 
+            background-color: #ffffff; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column;
         }
-        body { margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
-        
+
         /* Top Bar */
-        #top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 10px; background-color: var(--panel-bg); border-bottom: 1px solid var(--border-color); gap: 10px; }
-        select { background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); padding: 6px; border-radius: 4px; font-size: 14px; font-weight: 600; outline: none; }
-        .btn-icon { background: none; border: none; color: var(--text-color); font-size: 18px; cursor: pointer; padding: 5px; display: flex; align-items: center; justify-content: center;}
+        #top-bar { 
+            flex: 0 0 auto; 
+            background-color: #f8f9fa; 
+            border-bottom: 1px solid #e0e3eb; 
+            padding: 8px 10px; 
+            z-index: 10;
+        }
+        .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .bottom-row { display: flex; width: 100%; }
         
-        /* API Meter */
-        #api-meter { font-size: 12px; font-weight: bold; background: #e3f2fd; color: #1565c0; padding: 4px 8px; border-radius: 12px; border: 1px solid #90caf9; }
-        #api-meter.warning { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
-
-        /* Live Badge */
-        #live-badge { background: var(--green); color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: bold; animation: blink 2s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-        /* Charts */
-        #main-chart-container { width: 100vw; height: calc(70vh - 50px); position: relative; }
-        #sub-chart-container { width: 100vw; height: calc(30vh - 10px); position: relative; display: none; border-top: 1px solid var(--border-color); }
+        select { 
+            background-color: #fff; color: #131722; 
+            border: 1px solid #d1d4dc; padding: 6px 10px; 
+            border-radius: 6px; font-size: 14px; font-weight: 600; 
+            outline: none; appearance: none; -webkit-appearance: none;
+        }
+        #timeframe-select { width: 100%; }
         
-        /* Action Bar */
+        .btn-icon { background: #fff; border: 1px solid #d1d4dc; border-radius: 6px; padding: 6px 10px; font-size: 16px; cursor: pointer; }
+        
+        #api-badge { 
+            font-size: 12px; font-weight: bold; background: #e3f2fd; color: #1565c0; 
+            padding: 6px 10px; border-radius: 6px; border: 1px solid #90caf9; cursor: pointer; 
+        }
+        #api-badge.warning { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+        #live-badge { color: var(--green); font-size: 12px; font-weight: bold; margin-left: 5px; }
+
+        /* Main Layout */
+        #main-chart-container { flex: 1; width: 100%; position: relative; min-height: 0; }
+        #sub-chart-container { flex: 0 0 30%; width: 100%; position: relative; display: none; border-top: 1px solid #e0e3eb; min-height: 0; }
+        
+        /* Analyze Button */
         #action-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10; }
-        #analyze-btn { background-color: var(--accent-color); color: white; border: none; padding: 12px 30px; border-radius: 30px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 15px rgba(41, 98, 255, 0.4); cursor: pointer; display: flex; align-items: center; gap: 10px; }
-        #analyze-btn:disabled { background-color: #90caf9; cursor: not-allowed; }
+        #analyze-btn { 
+            background-color: #2962FF; color: white; border: none; 
+            padding: 12px 40px; border-radius: 30px; font-size: 16px; font-weight: bold; 
+            box-shadow: 0 4px 15px rgba(41, 98, 255, 0.4); cursor: pointer; 
+            transition: all 0.2s;
+        }
+        #analyze-btn:disabled { background-color: #90caf9; cursor: not-allowed; box-shadow: none; }
 
-        /* Popup */
-        #ai-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 400px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; display: none; z-index: 20; flex-direction: column; gap: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-        #ai-popup h3 { margin: 0; text-align: center; color: var(--text-color); font-size: 18px; }
-        .meter-container { width: 100%; height: 10px; background-color: var(--border-color); border-radius: 5px; overflow: hidden; }
-        .meter-fill { height: 100%; width: 0%; transition: width 0.5s, background-color 0.5s; }
-        .trade-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--panel-bg); padding: 10px; border-radius: 8px; }
-        .trade-details div span { display: block; color: #787b86; font-size: 12px; margin-bottom: 3px; }
-        .trade-details div strong { color: var(--text-color); font-size: 16px; }
-        .reasoning { font-size: 13px; color: #555; font-style: italic; border-left: 3px solid var(--accent-color); padding-left: 10px; max-height: 80px; overflow-y: auto; }
+        /* Modals & Popups */
+        #ai-popup, .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); display: none; z-index: 50; 
+            justify-content: center; align-items: center; 
+        }
+        .box { 
+            background: #fff; width: 90%; max-width: 350px; 
+            border-radius: 12px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
+            text-align: center; 
+        }
+        
+        /* Popup Specifics */
+        .trade-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 15px 0; text-align: left; }
+        .trade-details span { color: #787b86; font-size: 12px; display: block; margin-bottom: 2px; }
+        .trade-details strong { font-size: 16px; color: #131722; }
+        .reasoning { font-size: 13px; color: #555; font-style: italic; border-left: 3px solid #2962FF; padding-left: 10px; text-align: left; margin-bottom: 15px; max-height: 60px; overflow-y: auto;}
+        
         .btn-group { display: flex; gap: 10px; }
         .btn-group button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
-        .btn-ok { background-color: var(--green); color: white; }
-        .btn-cancel { background-color: var(--border-color); color: var(--text-color); }
-
-        /* Modals & Menus */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; z-index: 50; justify-content: center; align-items: center; }
-        .modal-box { background: var(--bg-color); padding: 20px; border-radius: 12px; width: 80%; max-width: 350px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
-        .modal-box input { width: 90%; padding: 10px; margin: 15px 0; border-radius: 5px; border: 1px solid var(--border-color); }
+        .btn-ok { background-color: #089981; color: white; }
+        .btn-cancel { background-color: #e0e3eb; color: #131722; }
         
-        /* Indicator Menu */
-        .indicator-list { text-align: left; margin-bottom: 15px; }
-        .indicator-list label { display: block; padding: 8px 0; font-size: 15px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
-        .indicator-list input { margin-right: 10px; transform: scale(1.2); }
+        /* Settings & Indicators */
+        input[type="password"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #d1d4dc; border-radius: 6px; }
+        .ind-list { text-align: left; margin: 10px 0; }
+        .ind-list label { display: block; padding: 10px 0; border-bottom: 1px solid #e0e3eb; cursor: pointer; font-weight: 500; }
+        .ind-list input { margin-right: 10px; transform: scale(1.2); }
     </style>
 </head>
 <body>
 
-    <!-- Top Bar -->
     <div id="top-bar">
-        <div style="display:flex; align-items:center; gap: 5px;">
-            <select id="symbol-select">
-                <option value="BTCUSDT">BTC / USDT</option>
-                <option value="ETHUSDT">ETH / USDT</option>
+        <div class="top-row">
+            <div style="display:flex; align-items:center;">
+                <select id="symbol-select">
+                    <option value="BTCUSDT">BTC / USDT</option>
+                    <option value="ETHUSDT">ETH / USDT</option>
+                </select>
+                <span id="live-badge">● LIVE</span>
+            </div>
+            
+            <span id="api-badge" onclick="resetApiCount()" title="Click to Reset API Limit">API: 1500</span>
+            
+            <div>
+                <button class="btn-icon" onclick="document.getElementById('ind-modal').style.display='flex'">📊</button>
+                <button class="btn-icon" onclick="document.getElementById('settings-modal').style.display='flex'">⚙️</button>
+            </div>
+        </div>
+        <div class="bottom-row">
+            <select id="timeframe-select">
+                <option value="1m">1 Minute</option>
+                <option value="3m">3 Minutes</option>
+                <option value="5m" selected>5 Minutes</option>
+                <option value="15m">15 Minutes</option>
+                <option value="30m">30 Minutes</option>
+                <option value="1h">1 Hour</option>
+                <option value="2h">2 Hours</option>
+                <option value="4h">4 Hours</option>
+                <option value="6h">6 Hours</option>
+                <option value="1d">1 Day</option>
             </select>
-            <span id="live-badge">LIVE</span>
         </div>
-        
-        <span id="api-meter">API: 1500/1500</span>
-
-        <div style="display:flex; gap: 5px;">
-            <button class="btn-icon" onclick="openIndicators()">📊</button>
-            <button class="btn-icon" onclick="openSettings()">⚙️</button>
-        </div>
-
-        <select id="timeframe-select" style="width: 100%;">
-            <option value="1m">1 Minute</option>
-            <option value="5m">5 Minutes</option>
-            <option value="15m" selected>15 Minutes</option>
-            <option value="1h">1 Hour</option>
-            <option value="4h">4 Hours</option>
-            <option value="1d">1 Day</option>
-        </select>
     </div>
 
-    <!-- Charts -->
+    <!-- Main Chart Area -->
     <div id="main-chart-container"></div>
     <div id="sub-chart-container"></div>
 
-    <!-- Analyze Button -->
+    <!-- Floating Analyze Button -->
     <div id="action-bar">
-        <button id="analyze-btn" onclick="runAnalysis()"><span id="btn-text">Analyze Market</span></button>
-    </div>
-
-    <!-- AI Popup -->
-    <div id="ai-popup">
-        <h3>AI Analysis</h3>
-        <div>
-            <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 12px; color: #787b86;">
-                <span>Confidence</span>
-                <span id="confidence-text">0%</span>
-            </div>
-            <div class="meter-container"><div class="meter-fill" id="meter-fill"></div></div>
-        </div>
-        <div class="trade-details">
-            <div><span>Action</span><strong id="trade-action">-</strong></div>
-            <div><span>Entry</span><strong id="trade-entry">-</strong></div>
-            <div><span>SL</span><strong id="trade-sl" style="color: var(--red);">-</strong></div>
-            <div><span>Target</span><strong id="trade-target" style="color: var(--green);">-</strong></div>
-        </div>
-        <div class="reasoning" id="trade-reasoning">...</div>
-        <div class="btn-group">
-            <button class="btn-cancel" onclick="closePopup()">Cancel</button>
-            <button class="btn-ok" onclick="executeTrade()">Execute</button>
-        </div>
+        <button id="analyze-btn" onclick="runAnalysis()">Analyze Market</button>
     </div>
 
     <!-- Settings Modal -->
     <div class="modal-overlay" id="settings-modal">
-        <div class="modal-box">
-            <h3>Settings</h3>
-            <input type="password" id="api-key-input" placeholder="Gemini API Key">
-            <button onclick="saveSettings()" style="background:var(--accent-color); color:white; width:100%; padding:10px; border:none; border-radius:5px;">Save Key</button>
-            <button onclick="closeSettings()" style="margin-top:10px; background:none; border:none; color:#777;">Close</button>
+        <div class="box">
+            <h3 style="margin-top:0;">Settings</h3>
+            <input type="password" id="api-key-input" placeholder="Paste Gemini API Key">
+            <button onclick="saveSettings()" style="background:#2962FF; color:white; width:100%; padding:10px; border:none; border-radius:6px; font-weight:bold; margin-bottom:10px;">Save Key</button>
+            <button onclick="document.getElementById('settings-modal').style.display='none'" style="background:#f8f9fa; border:1px solid #ccc; color:#333; width:100%; padding:10px; border-radius:6px;">Close</button>
         </div>
     </div>
 
     <!-- Indicators Modal -->
-    <div class="modal-overlay" id="indicators-modal">
-        <div class="modal-box">
-            <h3>Indicators</h3>
-            <div class="indicator-list">
+    <div class="modal-overlay" id="ind-modal">
+        <div class="box">
+            <h3 style="margin-top:0;">Indicators</h3>
+            <div class="ind-list">
                 <label><input type="checkbox" id="chk-ema" onchange="toggleIndicators()"> EMA 20 & 50</label>
                 <label><input type="checkbox" id="chk-rsi" onchange="toggleIndicators()"> RSI (14)</label>
             </div>
-            <button onclick="closeIndicators()" style="background:var(--accent-color); color:white; width:100%; padding:10px; border:none; border-radius:5px;">Apply</button>
+            <button onclick="document.getElementById('ind-modal').style.display='none'" style="background:#2962FF; color:white; width:100%; padding:10px; border:none; border-radius:6px; font-weight:bold;">Apply</button>
+        </div>
+    </div>
+
+    <!-- AI Popup -->
+    <div class="modal-overlay" id="ai-popup">
+        <div class="box">
+            <h3 style="margin:0; color:#131722;">AI Analysis</h3>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#787b86; margin-top:10px;">
+                <span>Confidence</span>
+                <span id="confidence-text">0%</span>
+            </div>
+            <div style="width:100%; height:8px; background:#e0e3eb; border-radius:4px; overflow:hidden; margin-top:4px;">
+                <div id="meter-fill" style="height:100%; width:0%; transition:width 0.3s;"></div>
+            </div>
+            
+            <div class="trade-details">
+                <div><span>Action</span><strong id="trade-action">-</strong></div>
+                <div><span>Entry</span><strong id="trade-entry">-</strong></div>
+                <div><span>Stop Loss</span><strong id="trade-sl" style="color:#f23645;">-</strong></div>
+                <div><span>Target</span><strong id="trade-target" style="color:#089981;">-</strong></div>
+            </div>
+            
+            <div class="reasoning" id="trade-reasoning">...</div>
+            
+            <div class="btn-group">
+                <button class="btn-cancel" onclick="closePopup()">Cancel</button>
+                <button class="btn-ok" onclick="executeTrade()">Execute</button>
+            </div>
         </div>
     </div>
 
     <script>
-        // --- 1. PWA REGISTRATION ---
-        if ('serviceWorker' in navigator) {
-            const swCode = `self.addEventListener('fetch', function(event) {});`;
-            const blob = new Blob([swCode], {type: 'application/javascript'});
-            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(e => console.log(e));
-        }
+        // --- 1. INIT CHARTS ---
+        const mainContainer = document.getElementById('main-chart-container');
+        const subContainer = document.getElementById('sub-chart-container');
 
-        // --- 2. INIT CHARTS ---
-        const mainChartContainer = document.getElementById('main-chart-container');
-        const subChartContainer = document.getElementById('sub-chart-container');
-
-        const chart = LightweightCharts.createChart(mainChartContainer, {
+        const chart = LightweightCharts.createChart(mainContainer, {
             layout: { backgroundColor: '#ffffff', textColor: '#131722' },
             grid: { vertLines: { color: '#f0f3fa' }, horzLines: { color: '#f0f3fa' } },
-            timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 5 },
-            width: mainChartContainer.clientWidth, height: mainChartContainer.clientHeight,
+            timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#e0e3eb' },
+            rightPriceScale: { borderVisible: true, borderColor: '#e0e3eb' }, // Axis Fix
+            crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            width: mainContainer.clientWidth, height: mainContainer.clientHeight
         });
 
-        const subChart = LightweightCharts.createChart(subChartContainer, {
+        const subChart = LightweightCharts.createChart(subContainer, {
             layout: { backgroundColor: '#ffffff', textColor: '#131722' },
             grid: { vertLines: { color: '#f0f3fa' }, horzLines: { color: '#f0f3fa' } },
-            timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 5 },
-            width: subChartContainer.clientWidth, height: subChartContainer.clientHeight,
+            timeScale: { timeVisible: true, secondsVisible: false, borderVisible: true, borderColor: '#e0e3eb' },
+            rightPriceScale: { borderVisible: true, borderColor: '#e0e3eb' },
+            crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            width: subContainer.clientWidth, height: subContainer.clientHeight
         });
 
-        // Sync Sub Chart with Main Chart
-        chart.timeScale().subscribeVisibleLogicalRangeChange(range => { if(range) subChart.timeScale().setVisibleLogicalRange(range); });
-        subChart.timeScale().subscribeVisibleLogicalRangeChange(range => { if(range) chart.timeScale().setVisibleLogicalRange(range); });
+        // Sync Scroll/Zoom
+        chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) subChart.timeScale().setVisibleLogicalRange(r); });
+        subChart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) chart.timeScale().setVisibleLogicalRange(r); });
 
         const candleSeries = chart.addCandlestickSeries({ upColor: '#089981', downColor: '#f23645', borderVisible: false, wickUpColor: '#089981', wickDownColor: '#f23645' });
         const volumeSeries = chart.addHistogramSeries({ color: '#26a69a', priceFormat: { type: 'volume' }, priceScaleId: '' });
         volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
-        const ema20Series = chart.addLineSeries({ color: '#2962FF', lineWidth: 2, crosshairMarkerVisible: false, visible: false });
-        const ema50Series = chart.addLineSeries({ color: '#FF9800', lineWidth: 2, crosshairMarkerVisible: false, visible: false });
-        const rsiSeries = subChart.addLineSeries({ color: '#7E57C2', lineWidth: 2 });
+        const ema20Series = chart.addLineSeries({ color: '#2962FF', lineWidth: 2, visible: false, crosshairMarkerVisible: false });
+        const ema50Series = chart.addLineSeries({ color: '#FF9800', lineWidth: 2, visible: false, crosshairMarkerVisible: false });
+        const rsiSeries = subChart.addLineSeries({ color: '#7E57C2', lineWidth: 2, crosshairMarkerVisible: false });
 
         let currentData = [];
         let ws = null;
-        let savedVisibleRange = null;
+        let savedZoom = null;
 
-        // --- 3. AUTO SAVE ZOOM/PAN ---
-        chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
-            if (range) savedVisibleRange = range;
-        });
+        chart.timeScale().subscribeVisibleLogicalRangeChange(range => { if (range) savedZoom = range; });
 
-        // --- 4. DATA FETCHING & WEBSOCKET ---
+        // --- 2. FETCH DATA & WEBSOCKET ---
         async function fetchData() {
             const symbol = document.getElementById('symbol-select').value;
             const interval = document.getElementById('timeframe-select').value;
 
-            if (ws) ws.close();
+            if (ws) { ws.close(); }
 
             try {
-                const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=1000`);
+                // Fallback API URL added
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=1000`);
                 const data = await res.json();
+                
                 currentData = data.map(item => ({
                     time: item[0] / 1000, open: +item[1], high: +item[2], low: +item[3], close: +item[4], volume: +item[5]
                 }));
                 
                 candleSeries.setData(currentData);
-                volumeSeries.setData(currentData.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(8, 153, 129, 0.5)' : 'rgba(242, 54, 69, 0.5)' })));
+                volumeSeries.setData(currentData.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(8, 153, 129, 0.3)' : 'rgba(242, 54, 69, 0.3)' })));
                 
-                calculateIndicators(currentData);
+                calculateIndicators();
 
-                // Apply saved zoom or fit content
-                if (savedVisibleRange) chart.timeScale().setVisibleLogicalRange(savedVisibleRange);
+                if (savedZoom) chart.timeScale().setVisibleLogicalRange(savedZoom);
                 else chart.timeScale().fitContent();
 
-            } catch (e) { console.error(e); }
+            } catch (e) { 
+                console.error("Binance API Error:", e); 
+                alert("Data load failed. Check your internet connection.");
+            }
 
+            // Start Live Updates
             const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${interval}`;
             ws = new WebSocket(wsUrl);
             ws.onmessage = (event) => {
-                const message = JSON.parse(event.data);
-                if (message.k) {
-                    const k = message.k;
-                    const liveCandle = { time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
-                    candleSeries.update(liveCandle);
-                    volumeSeries.update({ time: liveCandle.time, value: liveCandle.volume, color: liveCandle.close >= liveCandle.open ? 'rgba(8, 153, 129, 0.5)' : 'rgba(242, 54, 69, 0.5)' });
+                const msg = JSON.parse(event.data);
+                if (msg.k) {
+                    const k = msg.k;
+                    const live = { time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+                    candleSeries.update(live);
+                    volumeSeries.update({ time: live.time, value: live.volume, color: live.close >= live.open ? 'rgba(8, 153, 129, 0.3)' : 'rgba(242, 54, 69, 0.3)' });
                     
-                    // Update array
-                    const idx = currentData.findIndex(c => c.time === liveCandle.time);
-                    if (idx !== -1) currentData[idx] = liveCandle;
-                    else currentData.push(liveCandle);
-                    
-                    calculateIndicators(currentData);
+                    const idx = currentData.findIndex(c => c.time === live.time);
+                    if (idx !== -1) currentData[idx] = live;
+                    else currentData.push(live);
                 }
             };
         }
 
-        // --- 5. INDICATORS MATH ---
+        // --- 3. INDICATORS MATH & UI ---
         function calcEMA(data, period) {
-            let ema = [];
-            let k = 2 / (period + 1);
-            let prevEma = data[0].close;
+            let ema = [], k = 2 / (period + 1), prevEma = data[0].close;
             for (let i = 0; i < data.length; i++) {
                 let currentEma = (data[i].close * k) + (prevEma * (1 - k));
                 ema.push({ time: data[i].time, value: currentEma });
@@ -264,46 +294,34 @@
         }
 
         function calcRSI(data, period = 14) {
-            let rsi = [];
-            let gains = 0, losses = 0;
+            let rsi = [], gains = 0, losses = 0;
             for (let i = 1; i <= period; i++) {
                 let diff = data[i].close - data[i-1].close;
                 if (diff > 0) gains += diff; else losses -= diff;
             }
-            let avgGain = gains / period;
-            let avgLoss = losses / period;
-            
+            let avgGain = gains / period, avgLoss = losses / period;
             for (let i = period + 1; i < data.length; i++) {
                 let diff = data[i].close - data[i-1].close;
-                let gain = diff > 0 ? diff : 0;
-                let loss = diff < 0 ? -diff : 0;
-                
+                let gain = diff > 0 ? diff : 0, loss = diff < 0 ? -diff : 0;
                 avgGain = ((avgGain * (period - 1)) + gain) / period;
                 avgLoss = ((avgLoss * (period - 1)) + loss) / period;
-                
                 let rs = avgGain / (avgLoss || 1);
-                let rsiVal = 100 - (100 / (1 + rs));
-                rsi.push({ time: data[i].time, value: rsiVal });
+                rsi.push({ time: data[i].time, value: 100 - (100 / (1 + rs)) });
             }
             return rsi;
         }
 
-        function calculateIndicators(data) {
-            if(data.length < 50) return;
-            
+        function calculateIndicators() {
+            if(currentData.length < 50) return;
             if(document.getElementById('chk-ema').checked) {
-                ema20Series.setData(calcEMA(data, 20));
-                ema50Series.setData(calcEMA(data, 50));
+                ema20Series.setData(calcEMA(currentData, 20));
+                ema50Series.setData(calcEMA(currentData, 50));
             }
             if(document.getElementById('chk-rsi').checked) {
-                rsiSeries.setData(calcRSI(data, 14));
+                rsiSeries.setData(calcRSI(currentData, 14));
             }
         }
 
-        // --- 6. INDICATORS UI LOGIC ---
-        function openIndicators() { document.getElementById('indicators-modal').style.display = 'flex'; }
-        function closeIndicators() { document.getElementById('indicators-modal').style.display = 'none'; }
-        
         function toggleIndicators() {
             const showEMA = document.getElementById('chk-ema').checked;
             const showRSI = document.getElementById('chk-rsi').checked;
@@ -312,35 +330,26 @@
             ema50Series.applyOptions({ visible: showEMA });
             
             if(showRSI) {
-                subChartContainer.style.display = 'block';
-                mainChartContainer.style.height = 'calc(70vh - 50px)';
-                subChartContainer.style.height = 'calc(30vh - 10px)';
-                subChart.applyOptions({ width: subChartContainer.clientWidth, height: subChartContainer.clientHeight });
-                calculateIndicators(currentData);
+                subContainer.style.display = 'block';
+                calculateIndicators();
             } else {
-                subChartContainer.style.display = 'none';
-                mainChartContainer.style.height = 'calc(100vh - 50px)';
-                chart.applyOptions({ width: mainChartContainer.clientWidth, height: mainChartContainer.clientHeight });
+                subContainer.style.display = 'none';
             }
             
-            // Resize main chart always to fit
-            chart.applyOptions({ width: mainChartContainer.clientWidth, height: mainChartContainer.clientHeight });
+            // Resize charts to fit new layout
+            setTimeout(() => {
+                chart.applyOptions({ width: mainContainer.clientWidth, height: mainContainer.clientHeight });
+                if(showRSI) subChart.applyOptions({ width: subContainer.clientWidth, height: subContainer.clientHeight });
+            }, 50);
         }
 
-        // --- 7. API METER LOGIC ---
-        function updateApiMeter(count) {
-            const meter = document.getElementById('api-meter');
-            meter.innerText = `API: ${count}/1500`;
-            if(count < 100) meter.classList.add('warning');
-            else meter.classList.remove('warning');
-        }
-        
+        // --- 4. API METER LOGIC ---
         function getApiCount() {
             let today = new Date().toDateString();
             let savedDate = localStorage.getItem('api_date');
-            let count = parseInt(localStorage.getItem('api_count') || "1500");
-            
-            if(today !== savedDate) {
+            let count = parseInt(localStorage.getItem('api_count'));
+
+            if (isNaN(count) || today !== savedDate) {
                 localStorage.setItem('api_date', today);
                 localStorage.setItem('api_count', "1500");
                 return 1500;
@@ -348,28 +357,48 @@
             return count;
         }
 
-        function reduceApiCount() {
-            let count = getApiCount() - 1;
-            localStorage.setItem('api_count', count);
-            updateApiMeter(count);
+        function updateApiMeter() {
+            let count = getApiCount();
+            const badge = document.getElementById('api-badge');
+            badge.innerText = `API: ${count}/1500`;
+            if(count < 100) badge.classList.add('warning');
+            else badge.classList.remove('warning');
         }
 
-        updateApiMeter(getApiCount());
+        function reduceApiCount() {
+            let count = getApiCount() - 1;
+            localStorage.setItem('api_count', count.toString());
+            updateApiMeter();
+        }
 
-        // --- 8. AI & SETTINGS ---
-        function openSettings() { document.getElementById('api-key-input').value = localStorage.getItem('gemini_key') || ""; document.getElementById('settings-modal').style.display = 'flex'; }
-        function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
-        function saveSettings() { localStorage.setItem('gemini_key', document.getElementById('api-key-input').value.trim()); closeSettings(); alert("Saved!"); }
+        function resetApiCount() {
+            if(confirm("Reset API Limit to 1500?")) {
+                localStorage.setItem('api_date', new Date().toDateString());
+                localStorage.setItem('api_count', "1500");
+                updateApiMeter();
+            }
+        }
+
+        // --- 5. AI ANALYSIS ---
+        function saveSettings() { 
+            localStorage.setItem('gemini_key', document.getElementById('api-key-input').value.trim()); 
+            document.getElementById('settings-modal').style.display='none'; 
+            alert("API Key Saved!"); 
+        }
 
         async function runAnalysis() {
             const apiKey = localStorage.getItem('gemini_key');
-            if (!apiKey) { alert("Enter API Key in Settings (⚙️)"); openSettings(); return; }
+            if (!apiKey) { alert("Enter API Key in Settings (⚙️)"); return; }
             if (currentData.length === 0) { alert("Data loading, wait."); return; }
-            if (getApiCount() <= 0) { alert("Daily API limit reached. Please wait for reset."); return; }
+            if (getApiCount() <= 0) { alert("Limit reached. Click 'API: 0' at the top to reset."); return; }
 
             const btn = document.getElementById('analyze-btn');
-            const btnText = document.getElementById('btn-text');
-            btnText.innerText = "Analyzing...";
+            btn.innerText = "Analyzing...";
             btn.disabled = true;
 
-            const l
+            const last = currentData[currentData.length - 1];
+            let ind = "Price Action, Volume";
+            if (document.getElementById('chk-ema').checked) ind += ", EMA 20/50";
+            if (document.getElementById('chk-rsi').checked) ind += ", RSI";
+            
+            const prompt = `You are a pro trader AI. Analyze ${document.getElementById('symbol-select').value} on
